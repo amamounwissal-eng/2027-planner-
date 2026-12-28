@@ -1,0 +1,253 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171717">
+<title>2027 — My Planner</title>
+<style>
+:root{
+  --ink:#171717;--paper:#f4efe6;--white:#fffdf9;--beige:#dfd2bf;
+  --red:#b92738;--red2:#e45b68;--muted:#81796f;--line:#e7dfd4;
+  --green:#a7b7a1;--shadow:0 12px 35px #2a1d1510;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1450px;margin:auto;padding:28px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.brand{font-weight:900;font-size:25px;letter-spacing:-1.2px}
+.brand span{color:var(--red)}
+.subbrand{font-size:10px;letter-spacing:3px;color:var(--muted);margin-top:3px}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill,.btn{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:10px 15px;color:var(--ink)}
+.btn.primary{background:var(--red);color:white;border-color:var(--red)}
+.btn:hover,.pill:hover{transform:translateY(-1px)}
+.tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 17px}
+.tabs button{border:0;background:transparent;padding:9px 15px;border-radius:30px;color:var(--muted);white-space:nowrap}
+.tabs button.active{background:var(--ink);color:white}
+.greeting{display:flex;justify-content:space-between;align-items:end;margin:5px 0 18px}
+h1{font-size:clamp(25px,4vw,42px);letter-spacing:-1.7px;margin:0}
+.muted{color:var(--muted)}
+.date-line{font-size:13px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.panel h2{font-size:16px;margin:0;letter-spacing:-.3px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.life-layout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,.8fr);gap:12px;align-items:center}
+.wheel{width:min(100%,350px);aspect-ratio:1;margin:auto;position:relative;border-radius:50%;background:conic-gradient(var(--red) 0 13%,#252525 13% 25%,#d9cabb 25% 38%,#a7b7a1 38% 50%,var(--red2) 50% 63%,#252525 63% 75%,#d9cabb 75% 88%,#a7b7a1 88% 100%);padding:13px}
+.wheel:before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--white)}
+.wheel-center{position:absolute;inset:31%;background:var(--white);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;border:1px solid var(--line)}
+.wheel-center strong{font-size:35px}
+.wheel-center span{font-size:10px;color:var(--muted);letter-spacing:1px}
+.wheel-labels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wheel-label{display:flex;align-items:center;gap:8px;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none}
+.wheel-label input{width:38px;margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff}
+.panda-panel{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;min-height:300px;background:linear-gradient(145deg,#f8f4ed,#eee5da)}
+.panda-wrap{width:170px;height:170px;display:grid;place-items:center;position:relative}
+.panda{width:145px;height:145px;position:relative;animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+.ear{position:absolute;width:43px;height:43px;border-radius:50%;background:#242424;top:5px}
+.ear.left{left:13px}.ear.right{right:13px}
+.head{position:absolute;width:120px;height:112px;left:12px;top:22px;background:#fff;border:3px solid #242424;border-radius:48% 48% 45% 45%;z-index:1}
+.patch{position:absolute;top:34px;width:27px;height:39px;background:#242424;border-radius:50%}
+.patch.left{left:23px;transform:rotate(24deg)}.patch.right{right:23px;transform:rotate(-24deg)}
+.eye{position:absolute;top:48px;width:7px;height:9px;background:white;border-radius:50%;z-index:2}
+.eye.left{left:43px}.eye.right{right:43px}
+.nose{position:absolute;left:54px;top:65px;width:12px;height:8px;background:#242424;border-radius:50%;z-index:3}
+.mouth{position:absolute;left:56px;top:73px;width:9px;height:8px;border-bottom:2px solid #242424;border-radius:50%;z-index:3}
+.cheek{position:absolute;top:68px;width:15px;height:8px;background:#ef9ca0;border-radius:50%;opacity:.8}
+.cheek.left{left:13px}.cheek.right{right:13px}
+.bandage{display:none;position:absolute;top:23px;left:49px;width:27px;height:12px;background:#e7c89c;border:1px solid #b99870;border-radius:5px;z-index:4;transform:rotate(-8deg)}
+.panda.sick .bandage{display:block}
+.panda.sick{animation:sick 2s ease-in-out infinite}
+@keyframes sick{0%,100%{transform:rotate(-3deg) translateY(3px)}50%{transform:rotate(3deg) translateY(7px)}}
+.panda.sick .eye{height:2px;top:53px;border-radius:0;background:#242424}
+.panda.sick .mouth{border-bottom:0;border-top:3px solid #242424;top:80px}
+.panda.happy .mouth{width:16px;left:52px;height:10px;border-bottom:3px solid #242424}
+.panda.happy .cheek{height:11px;opacity:1}
+.panda .spark{display:none;position:absolute;color:var(--red);font-size:22px;z-index:5;animation:twinkle 1.4s infinite}
+.panda.happy .spark{display:block}.spark.one{top:2px;right:0}.spark.two{bottom:8px;left:0}
+@keyframes twinkle{50%{transform:scale(1.4) rotate(20deg);opacity:.5}}
+.energy{font-size:27px;font-weight:850;margin:2px 0}
+.energybar{height:10px;width:80%;background:#e2ddd5;border-radius:20px;overflow:hidden;margin:9px 0}
+.energyfill{height:100%;width:0;background:var(--red);border-radius:20px;transition:width .5s}
+.panda-caption{font-size:13px;color:var(--muted)}
+.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.subject{border:1px solid var(--line);border-radius:16px;padding:14px;background:#fffefa;min-height:125px}
+.subject-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.subject-name{font-weight:750;font-size:14px}
+.subject-icon{font-size:20px}
+.subject-time{font-size:25px;font-weight:850;margin:13px 0 8px}
+.progress{height:6px;background:#eee8df;border-radius:20px;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--red);border-radius:20px;width:0}
+.subject small{color:var(--muted);font-size:10px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.controls select,.controls input{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;min-width:0}
+.timer-display{font-size:34px;font-weight:850;font-variant-numeric:tabular-nums;margin:5px 0}
+.timer-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dayname,.day{font-size:11px;text-align:center;padding:8px 2px}
+.dayname{color:var(--muted)}
+.day{border-radius:9px;background:#f4efe8;min-height:37px;position:relative}
+.day.today{outline:2px solid var(--red)}
+.day.has-work{background:#e7c7c2}
+.day b{font-size:11px}
+.day em{display:block;font-size:8px;color:#6c514c;font-style:normal}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f7f2eb;border-radius:13px;padding:12px}
+.stat strong{display:block;font-size:21px}.stat span{font-size:10px;color:var(--muted)}
+.session-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+.session{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12px}
+.session button{border:0;background:transparent;color:var(--red)}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0 8px}
+.hidden{display:none!important}
+@media(max-width:850px){.app{padding:16px}.grid{grid-template-columns:1fr}.life-layout{grid-template-columns:1fr}.wheel{width:260px}.panda-panel{min-height:260px}}
+@media(max-width:430px){.study-grid{gap:8px}.subject{padding:11px}.subject-time{font-size:21px}.panel{padding:15px}.topbar{align-items:flex-start}.brand{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div><div class="brand">MY<span>.</span> 2027</div><div class="subbrand">LIFE • STUDY • GROW</div></div>
+    <div class="top-actions"><span class="pill" id="todayPill">2027</span><button class="btn" id="resetDay">Reset day</button></div>
+  </header>
+  <nav class="tabs">
+    <button class="active" data-tab="dashboard">Today</button>
+    <button data-tab="week">Week</button><button data-tab="month">Month</button><button data-tab="stats">Statistics</button>
+  </nav>
+  <section id="dashboard">
+    <div class="greeting"><div><div class="eyebrow">Your personal space</div><h1>Make today count.</h1><div class="date-line" id="fullDate"></div></div><div class="eyebrow">01 / 2027 planner</div></div>
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head"><h2>01 / Life wheel</h2><span class="eyebrow">Balance check</span></div>
+        <div class="life-layout">
+          <div class="wheel"><div class="wheel-center"><strong id="wheelScore">50</strong><span>MY BALANCE</span></div></div>
+          <div class="wheel-labels" id="wheelLabels"></div>
+        </div>
+      </section>
+      <section class="panel panda-panel">
+        <div class="panel-head" style="width:100%"><h2>Your study panda</h2><span class="eyebrow">Daily energy</span></div>
+        <div class="panda-wrap">
+          <div class="panda sick" id="panda">
+            <div class="ear left"></div><div class="ear right"></div>
+            <div class="head"><div class="patch left"></div><div class="patch right"></div><div class="eye left"></div><div class="eye right"></div><div class="nose"></div><div class="mouth"></div><div class="cheek left"></div><div class="cheek right"></div><div class="bandage"></div></div>
+            <span class="spark one">✦</span><span class="spark two">✧</span>
+          </div>
+        </div>
+        <div class="energy" id="energyText">0% energy</div><div class="energybar"><div class="energyfill" id="energyFill"></div></div>
+        <div class="panda-caption" id="pandaCaption">Krank — no study logged yet.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>02 / Study tracker</h2><span class="eyebrow">Today</span></div>
+        <div class="study-grid" id="subjectGrid"></div>
+        <div class="controls">
+          <select id="subjectSelect">
+            <option>Deutsch</option><option>English</option><option>Architecture</option><option>Concours médecin</option><option>Break</option>
+          </select>
+          <input id="minutesInput" type="number" min="1" max="600" value="30" aria-label="Minutes">
+          <button class="btn primary" id="addMinutes">+ Add minutes</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>03 / Focus timer</h2><span class="eyebrow">Pomodoro style</span></div>
+        <div class="timer-display" id="timer">25:00</div>
+        <div class="timer-row"><button class="btn primary" id="startTimer">Start</button><button class="btn" id="pauseTimer">Pause</button><button class="btn" id="resetTimer">Reset</button>
+          <select id="timerSubject"><option>Deutsch</option><option>English</option><option>Architecture</option><option>Concours médecin</option><option>Break</option></select>
+        </div>
+        <p class="muted" style="font-size:12px">When the timer finishes, its minutes are added to your selected subject.</p>
+        <div class="stats"><div class="stat"><strong id="todayTotal">0m</strong><span>Total today</span></div><div class="stat"><strong id="focusTotal">0m</strong><span>Focus time</span></div><div class="stat"><strong id="sessionsTotal">0</strong><span>Sessions</span></div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>04 / Calendar</h2><span class="eyebrow">Activity map</span></div>
+        <div class="calendar-head"><button class="btn" id="prevMonth">‹</button><strong id="calendarTitle"></strong><button class="btn" id="nextMonth">›</button></div>
+        <div class="calendar" id="calendar"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>05 / Today's timeline</h2><span class="eyebrow">Your sessions</span></div>
+        <div class="session-list" id="sessionList"><p class="muted">No sessions yet. Add your first study session.</p></div>
+      </section>
+    </div>
+  </section>
+  <section id="week" class="hidden">
+    <div class="greeting"><div><div class="eyebrow">Your progress</div><h1>This week.</h1></div></div>
+    <div class="panel"><div class="panel-head"><h2>Study minutes by day</h2><span class="eyebrow">Monday – Sunday</span></div><div id="weekBars"></div></div>
+  </section>
+  <section id="month" class="hidden">
+    <div class="greeting"><div><div class="eyebrow">Your progress</div><h1>This month.</h1></div></div>
+    <div class="panel"><div class="panel-head"><h2>Monthly overview</h2><span class="eyebrow" id="monthLabel"></span></div><div class="stats" id="monthStats"></div><div id="monthBars" style="margin-top:18px"></div></div>
+  </section>
+  <section id="stats" class="hidden">
+    <div class="greeting"><div><div class="eyebrow">Look how far you've come</div><h1>Your statistics.</h1></div></div>
+    <div class="panel"><div class="panel-head"><h2>All-time subject totals</h2><span class="eyebrow">Saved on this device</span></div><div id="allStats"></div></div>
+  </section>
+  <div class="footer">A little progress every day adds up. ♡</div>
+</div>
+<script>
+const subjects=["Deutsch","English","Architecture","Concours médecin","Break"];
+const colors={"Deutsch":"#b92738","English":"#252525","Architecture":"#c9b69e","Concours médecin":"#a7b7a1","Break":"#e45b68"};
+const todayKey=()=>new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem("planner2027")||'{"days":{},"life":[70,70,70,70,70,70,70,70]}');
+let selectedMonth=new Date();let timerSeconds=25*60;let timerInterval=null;let timerRunning=false;
+function save(){localStorage.setItem("planner2027",JSON.stringify(data));}
+function dayData(key=todayKey()){if(!data.days[key])data.days[key]={sessions:[]};return data.days[key]}
+function totalFor(key,subject){return (dayData(key).sessions||[]).filter(s=>!subject||s.subject===subject).reduce((a,s)=>a+s.minutes,0)}
+function addSession(subject,minutes){
+  if(!Number.isFinite(minutes)||minutes<=0)return;
+  dayData().sessions.push({subject,minutes,at:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
+  save();render();
+}
+function fmt(min){let h=Math.floor(min/60),m=min%60;return h?`${h}h ${m}m`:`${m}m`}
+function render(){
+  const now=new Date();document.getElementById("todayPill").textContent=now.getFullYear();
+  document.getElementById("fullDate").textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const totals=subjects.map(s=>totalFor(todayKey(),s));const total=totals.reduce((a,b)=>a+b,0);
+  document.getElementById("subjectGrid").innerHTML=subjects.slice(0,4).map((s,i)=>`
+    <div class="subject"><div class="subject-top"><span class="subject-name">${s}</span><span class="subject-icon">${["🇩🇪","🇬🇧","🏛️","🩺"][i]}</span></div>
+    <div class="subject-time">${fmt(totals[i])}</div><div class="progress"><span style="width:${Math.min(100,totals[i]/120*100)}%;background:${colors[s]}"></span></div><small>${Math.round(totals[i]/120*100)}% of 2h daily target</small></div>`).join("");
+  document.getElementById("todayTotal").textContent=fmt(total);
+  document.getElementById("focusTotal").textContent=fmt(total-totals[4]);
+  document.getElementById("sessionsTotal").textContent=dayData().sessions.length;
+  document.getElementById("sessionList").innerHTML=dayData().sessions.length?dayData().sessions.slice().reverse().map((s,i)=>`<div class="session"><span><b>${s.subject}</b><br><span class="muted">${s.at||""}</span></span><b>${fmt(s.minutes)}</b></div>`).join(""):'<p class="muted">No sessions yet. Add your first study session.</p>';
+  const energy=Math.min(100,Math.round(total/180*100));document.getElementById("energyText").textContent=energy+"% energy";
+  document.getElementById("energyFill").style.width=energy+"%";
+  const panda=document.getElementById("panda");panda.className="panda";
+  let caption;
+  if(total===0){panda.classList.add("sick");caption="Krank — no study logged yet. Your panda needs a little care."}
+  else if(total<45){caption="A little start! Your panda is slowly waking up."}
+  else if(total<120){caption="Ganz gut! Your panda is getting stronger."}
+  else {panda.classList.add("happy");caption="Full of energy! Your panda is proud of you. ✨"}
+  document.getElementById("pandaCaption").textContent=caption;
+  renderCalendar();renderLife();renderWeek();renderMonth();renderStats();
+}
+function renderLife(){
+ const labels=["Study","Health","Family","Friends","Hobbies","Rest","Personal growth","Fun"];
+ const wheel=document.getElementById("wheelLabels");
+ wheel.innerHTML=labels.map((l,i)=>`<label class="wheel-label"><span class="dot" style="background:${["#b92738","#252525","#d9cabb","#a7b7a1","#e45b68","#252525","#d9cabb","#a7b7a1"][i]}"></span>${l}<input type="number" min="0" max="100" value="${data.life[i]}" data-life="${i}" aria-label="${l} score"></label>`).join("");
+ wheel.querySelectorAll("input").forEach(inp=>inp.addEventListener("change",e=>{data.life[+e.target.dataset.life]=Math.max(0,Math.min(100,+e.target.value||0));save();renderLife()}));
+ document.getElementById("wheelScore").textContent=Math.round(data.life.reduce((a,b)=>a+b,0)/8);
+}
+function renderCalendar(){
+ const y=selectedMonth.getFullYear(),m=selectedMonth.getMonth();document.getElementById("calendarTitle").textContent=selectedMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ const first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let out=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="dayname">${d}</div>`).join("");
+ for(let i=0;i<offset;i++)out+='<div></div>';
+ for(let d=1;d<=days;d++){let key=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,mins=totalFor(key),today=key===todayKey()?"today":"",work=mins?"has-work":"";out+=`<div class="day ${today} ${work}" title="${fmt(mins)}"><b>${d}</b>${mins?`<em>${mins}m</em>`:""}</div>`}
+ document.getElementById("calendar").innerHTML=out;
+}
+function renderWeek(){
+ const now=new Date(),day=(now.getDay()+6)%7,monday=new Date(now);monday.setDate(now.getDate()-day);
+ const names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];let vals=names.map((n,i)=>{let d=new Date(monday);d.setDate(monday.getDate()+i);return {name:n,key:d.toISOString().slice(0,10),v:totalFor(d.toISOString().slice(0,10))}});
+ document.getElementById("weekBars").innerHTML=vals.map(x=>`<div style="display:grid;grid-template-columns:42px 1fr 45px;gap:10px;align-items:center;margin:13px 0;font-size:12px"><b>${x.name}</b><div class="progress" style="height:13px"><span style="width:${Math.min(100,x.v/240*100)}%"></span></div><span class="muted">${x.v}m</span></div>`).join("");
+}
+function renderMonth(){
+ const y=selectedMonth.getFullYear(),m=selectedMonth.getMonth(),days=new Date(y,m+1,0).getDate();let sum=0,active=0;
+ for(let d=1;d<=days;d++){let key=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,v=totalFor(key);sum+=v;if(v)active++}
+ document.getElementById("monthLabel").textContent=selectedMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ document.getElementById("monthS
